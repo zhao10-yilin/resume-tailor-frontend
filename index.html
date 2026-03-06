@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 简历优化助手</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f7fb;
+        }
+        h1 { color: #1e293b; }
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .panel {
+            background: white;
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        label {
+            font-weight: 600;
+            color: #334155;
+            display: block;
+            margin-top: 15px;
+            margin-bottom: 5px;
+        }
+        textarea, input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 14px;
+        }
+        textarea {
+            min-height: 150px;
+            resize: vertical;
+        }
+        button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 20px 0;
+            width: 100%;
+            transition: background 0.2s;
+        }
+        button:hover { background: #2563eb; }
+        button:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+        .result-area {
+            background: #f8fafc;
+            padding: 20px;
+            border-radius: 12px;
+            min-height: 400px;
+            overflow-y: auto;
+        }
+        .result-area h1, .result-area h2, .result-area h3 {
+            color: #0f172a;
+        }
+        .result-area p {
+            line-height: 1.6;
+            color: #334155;
+        }
+        .result-area pre {
+            background: #e2e8f0;
+            padding: 10px;
+            border-radius: 8px;
+            overflow-x: auto;
+        }
+        .loader {
+            text-align: center;
+            color: #64748b;
+            padding: 40px;
+        }
+        .footer {
+            margin-top: 20px;
+            text-align: center;
+            color: #64748b;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🚀 AI 简历优化助手</h1>
+    <p>输入你的简历和岗位描述，获取定制化的公司分析、优化简历和面试指导。</p>
+
+    <div class="container">
+        <!-- 输入区域 -->
+        <div class="panel">
+            <form id="resumeForm">
+                <label for="resume">📄 你的简历（粘贴完整内容）</label>
+                <textarea id="resume" placeholder="把你的工作/实习经历、项目经验、技能清单粘贴在这里……"></textarea>
+
+                <label for="jd">📌 岗位描述（JD）</label>
+                <textarea id="jd" placeholder="复制粘贴完整的职位描述……"></textarea>
+
+                <label for="apiKey">🔑 DeepSeek API Key</label>
+                <input type="password" id="apiKey" placeholder="sk-开头" value="">
+
+                <label for="company">🏢 公司名称（可选）</label>
+                <input type="text" id="company" placeholder="例如：字节跳动">
+
+                <button type="button" id="submitBtn">✨ 生成优化方案</button>
+            </form>
+        </div>
+
+        <!-- 输出区域 -->
+        <div class="panel">
+            <div id="result" class="result-area">
+                <div style="color: #94a3b8; text-align: center; padding: 80px 0;">填写左侧内容，点击生成</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        由你的 DeepSeek API 驱动 · 数据仅用于本次请求
+    </div>
+
+    <!-- 引入 marked.js 渲染 Markdown -->
+    <script src="https://cdn.bootcdn.net/ajax/libs/marked/4.3.0/marked.min.js"></script>
+    <script>
+        const submitBtn = document.getElementById('submitBtn');
+        const resultDiv = document.getElementById('result');
+        const resumeInput = document.getElementById('resume');
+        const jdInput = document.getElementById('jd');
+        const apiKeyInput = document.getElementById('apiKey');
+        const companyInput = document.getElementById('company');
+
+        // ⚠️ 重要：替换成你的 Railway 公网 API 地址（不要忘记 /tailor）
+        const API_URL = 'https://resume-tailor-api-production-e2d0.up.railway.app/tailor';
+
+        submitBtn.addEventListener('click', async () => {
+            // 简单验证
+            if (!resumeInput.value.trim() || !jdInput.value.trim() || !apiKeyInput.value.trim()) {
+                alert('请填写简历、JD 和 API Key');
+                return;
+            }
+
+            // 显示加载状态
+            resultDiv.innerHTML = '<div class="loader">⏳ 正在生成，可能需要几秒钟……</div>';
+            submitBtn.disabled = true;
+
+            const payload = {
+                resume_text: resumeInput.value,
+                job_description: jdInput.value,
+                api_key: apiKeyInput.value,
+                company_name: companyInput.value || null
+            };
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.tailored_resume) {
+                    // 将返回的 Markdown 渲染为 HTML
+                    const html = marked.parse(data.tailored_resume);
+                    resultDiv.innerHTML = html;
+                } else {
+                    // 显示错误信息
+                    resultDiv.innerHTML = `<div style="color: #b91c1c;">❌ 请求失败：${JSON.stringify(data)}</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div style="color: #b91c1c;">❌ 网络错误：${error.message}</div>`;
+            } finally {
+                submitBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
